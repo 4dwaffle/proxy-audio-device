@@ -10,6 +10,7 @@
 #include "CFTypeHelpers.h"
 #include "debugHelpers.h"
 #include "utilities.h"
+#include "StereoRouting.h"
 
 #pragma mark Utility Functions
 
@@ -5378,6 +5379,11 @@ OSStatus ProxyAudioDevice::outputDeviceIOProc(AudioDeviceID inDevice,
 #pragma unused(inInputTime)
     CAMutex::Locker locker1(IOMutex);
 
+    // The HAL does not promise that output buffers arrive zeroed. Clear them
+    // before any early return so disconnects, rate mismatches, and underruns
+    // produce silence instead of whatever was left in the buffer.
+    clearOutputBuffers(outOutputData);
+
     // In theory we don't need a locking mechanism here, because outputDevice will only be modified
     // while it is not playing.
     Float64 currentOutputDeviceSampleRate = outputDevice.sampleRate;
@@ -5512,22 +5518,8 @@ OSStatus ProxyAudioDevice::outputDeviceIOProc(AudioDeviceID inDevice,
     Float32 volumeFactorL = 1.0, volumeFactorR = 1.0;
     calculateVolumeFactors(currentVolumeL, currentVolumeR, currentMute, volumeFactorL, volumeFactorR);
 
-    for (UInt32 bufferIndex = 0; bufferIndex < outOutputData->mNumberBuffers; bufferIndex++) {
-        UInt32 outputChannelCount = outOutputData->mBuffers[bufferIndex].mNumberChannels;
-        UInt32 numChannelsToProcess = std::min(outputChannelCount, currentInputDeviceChannelCount);
-
-        for (UInt32 channelIndex = 0; channelIndex < numChannelsToProcess; channelIndex++) {
-            Float32 *in = (Float32 *)workBuffer + channelIndex;
-            Float32 *out = (Float32 *)outOutputData->mBuffers[bufferIndex].mData + channelIndex;
-            long framesize = outputChannelCount * sizeof(Float32);
-
-            for (UInt32 frame = 0; frame < outOutputData->mBuffers[bufferIndex].mDataByteSize; frame += framesize) {
-                *out += (*in * ((channelIndex == 0) ? volumeFactorL : volumeFactorR));
-                in += currentInputDeviceChannelCount;
-                out += outputChannelCount;
-            }
-        }
-    }
+    mixStereoToFirstPair(reinterpret_cast<const float *>(workBuffer), currentInputDeviceChannelCount,
+                         currentOutputDeviceBufferFrameSize, outOutputData, volumeFactorL, volumeFactorR);
 
     return noErr;
 }
@@ -5779,8 +5771,10 @@ CFStringRef ProxyAudioDevice::copyDeviceNameFromStorage()
 
     if (result == NULL) {
         CFBundleRef bundle = CFBundleGetBundleWithIdentifier(CFSTR(kPlugIn_BundleID));
-        result = CFBundleCopyLocalizedString(
-            bundle, CFSTR("DeviceName"), CFSTR("Proxy Audio Device"), CFSTR("Localizable"));
+        if (bundle != NULL) {
+            result = CFBundleCopyLocalizedString(
+                bundle, CFSTR("DeviceName"), CFSTR("Proxy Audio Device"), CFSTR("Localizable"));
+        }
     }
 
     if (result == NULL) {

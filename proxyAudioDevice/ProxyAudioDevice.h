@@ -22,7 +22,7 @@ enum {
     kObjectID_DataSource_Output_Master = 8
 };
 
-#define kPlugIn_BundleID "net.briankendall.ProxyAudioDevice"
+#define kPlugIn_BundleID "io.github.4dwaffle.ScarlettSystemVolume"
 #define kBox_UID "ProxyAudioBox_UID"
 #define kDevice_UID "ProxyAudioDevice_UID"
 #define kDevice_ModelUID "ProxyAudioDevice_ModelUID"
