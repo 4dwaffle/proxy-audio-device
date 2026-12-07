@@ -1,0 +1,18 @@
+name: scarlett-build
+
+on:
+  push:
+    branches: [scarlett-system-volume]
+  pull_request:
+    branches: [scarlett-system-volume]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build driver and run routing tests
+        run: bash scripts/build.sh
