@@ -1,3 +1,8 @@
+> **Scarlett fork:** this branch adds a Scarlett 4i4 setup CLI, reproducible
+> build/install scripts, and routing fixes on top of upstream. See
+> [SCARLETT_SYSTEM_VOLUME.md](SCARLETT_SYSTEM_VOLUME.md) for build,
+> installation, and usage.
+
 ## Proxy Audio Driver
 
 A HAL virtual audio driver for macOS that sends all output to another audio device. Its main purpose is to make it possible to use macOS's system volume controls, such as the volume menu bar icon or volume keyboard keys, to change the volume of external audio interfaces that don't allow it. It might be useful for something else, too.
